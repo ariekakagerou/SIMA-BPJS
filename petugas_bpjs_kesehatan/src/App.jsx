@@ -4,14 +4,51 @@ import { useSessionManager, SessionWarningModal } from './utils/SessionManager'
 import AuditLogger, { AUDIT_ACTIONS } from './utils/AuditLogger'
 import RBAC, { PERMISSIONS } from './utils/RBAC'
 import SecurityDashboard from './components/SecurityDashboard'
+import {
+  GITHUB_REPO_URL,
+  appUrl,
+  disableDemoMode,
+  enableDemoMode,
+  formatCompactRupiah,
+  getApiBaseUrl,
+  getDemoById,
+  getDemoDataset,
+  getRequestedTab,
+  hasDemoQueryParam,
+  isDemoMode,
+  mutateDemoAduanStatus,
+  mutateDemoFaskesStatus,
+  mutateDemoKlaimStatus,
+  mutateDemoPesertaStatus,
+  resetDemoData,
+} from './utils/demoService'
+
+const fetchDemoOrApi = async (resourceKey, endpointPath, headers = {}) => {
+  if (isDemoMode()) {
+    const dataset = getDemoDataset();
+    return { success: true, data: dataset[resourceKey] || [] };
+  }
+  const response = await fetch(`${getApiBaseUrl()}${endpointPath}`, { headers });
+  if (response.status === 401) {
+    throw new Error('TOKEN_EXPIRED');
+  }
+  return response.json();
+};
 
 function App() {
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const [activeTab, setActiveTab] = useState(() => getRequestedTab() || 'dashboard')
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [user, setUser] = useState(null)
+  const [demoMode, setDemoMode] = useState(false)
+  const [refreshTick, setRefreshTick] = useState(0)
 
   // Helper function untuk API calls dengan token validation
-  const apiCall = async (url, options = {}) => {
+  const apiCall = async (resourceKey, endpointPath, options = {}) => {
+    if (isDemoMode()) {
+      const dataset = getDemoDataset();
+      return { success: true, data: dataset[resourceKey] || [] };
+    }
+
     const token = localStorage.getItem('bpjs_token');
     
     // Validasi token
@@ -26,7 +63,7 @@ function App() {
       ...options.headers
     };
     
-    const response = await fetch(url, {
+    const response = await fetch(`${getApiBaseUrl()}${endpointPath}`, {
       ...options,
       headers
     });
@@ -93,11 +130,8 @@ function App() {
       role: user?.role || 'unknown'
     });
     
-    localStorage.removeItem('bpjs_authenticated');
-    localStorage.removeItem('bpjs_user');
-    localStorage.removeItem('bpjs_token');
-    sessionStorage.clear();
-    window.location.href = '/login.html';
+    disableDemoMode();
+    window.location.href = appUrl('login.html');
   }, [user])
 
   // Session Management Hook - must be after handleLogout is defined
@@ -132,6 +166,15 @@ function App() {
   }, [activeTab, isAuthenticated]);
 
   useEffect(() => {
+    // Akses cepat portofolio via query param ?demo=1 atau ?portfolio=1
+    if (hasDemoQueryParam()) {
+      const demoUser = enableDemoMode();
+      setDemoMode(true);
+      setIsAuthenticated(true);
+      setUser(demoUser);
+      return;
+    }
+
     // Cek autentikasi JWT + role (harus ADMIN)
     const userStr = localStorage.getItem('bpjs_user');
     let userObj = null;
@@ -139,14 +182,12 @@ function App() {
     const token = localStorage.getItem('bpjs_token');
 
     if (token && userObj && userObj.role === 'ADMIN') {
+      setDemoMode(isDemoMode());
       setIsAuthenticated(true);
       setUser(userObj);
     } else {
-      // hapus sisa localStorage jika token/gagal
-      localStorage.removeItem('bpjs_authenticated');
-      localStorage.removeItem('bpjs_user');
-      localStorage.removeItem('bpjs_token');
-      window.location.href = '/login.html';
+      disableDemoMode();
+      window.location.href = appUrl('login.html');
     }
   }, [])
 
@@ -156,7 +197,7 @@ function App() {
       setLoadingPeserta(true);
       setPesertaError("");
       
-      apiCall('http://localhost:5189/api/Bpjs')
+      apiCall('peserta', '/api/Bpjs')
         .then(data => {
           if (data?.success) {
             setPesertaData(data.data || []);
@@ -181,19 +222,16 @@ function App() {
           }
         });
     }
-  }, [isAuthenticated, activeTab, handleLogout])
+  }, [isAuthenticated, activeTab, handleLogout, refreshTick])
 
   useEffect(() => {
     // Fetch data faskes dari API jika tab aktif
     if (isAuthenticated && activeTab === 'faskes') {
       setLoadingFaskes(true);
       setFaskesError("");
-      fetch('http://localhost:5189/api/Faskes', {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
-        },
+      fetchDemoOrApi('faskes', '/api/Faskes', {
+        Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
       })
-        .then(res => res.json())
         .then(resp => {
           if (resp?.success) {
             const mapped = (resp.data || []).map((f) => ({
@@ -215,19 +253,16 @@ function App() {
           setLoadingFaskes(false);
         })
     }
-  }, [isAuthenticated, activeTab])
+  }, [isAuthenticated, activeTab, refreshTick])
 
   useEffect(() => {
     // Fetch data aduan dari API jika tab aktif
     if (isAuthenticated && activeTab === 'aduan') {
       setLoadingAduan(true);
       setAduanError("");
-      fetch('http://localhost:5189/api/Aduan', {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
-        },
+      fetchDemoOrApi('aduan', '/api/Aduan', {
+        Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
       })
-        .then(res => res.json())
         .then(resp => {
           if (resp?.success) {
             const mapped = (resp.data || []).map((a) => ({
@@ -250,7 +285,7 @@ function App() {
           setLoadingAduan(false);
         })
     }
-  }, [isAuthenticated, activeTab])
+  }, [isAuthenticated, activeTab, refreshTick])
 
   useEffect(() => {
     // Fetch data pembayaran dari API jika tab aktif
@@ -258,7 +293,7 @@ function App() {
       setLoadingPembayaran(true);
       setPembayaranError("");
       
-      apiCall('http://localhost:5189/api/Pembayaran')
+      apiCall('pembayaran', '/api/Pembayaran')
         .then(data => {
           if (data?.success) {
             const mapped = (data.data || []).map((p) => ({
@@ -293,18 +328,15 @@ function App() {
           }
         })
     }
-  }, [isAuthenticated, activeTab, handleLogout])
+  }, [isAuthenticated, activeTab, handleLogout, refreshTick])
 
   useEffect(() => {
     // Fetch login activities saat tab pengaturan dibuka
     if (isAuthenticated && activeTab === 'pengaturan') {
       setLoadingLoginActivities(true);
-      fetch('http://localhost:5189/api/LoginActivity/my-activities?limit=10', {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
-        },
+      fetchDemoOrApi('loginActivities', '/api/LoginActivity/my-activities?limit=10', {
+        Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
       })
-        .then(res => res.json())
         .then(data => {
           if (data?.success) {
             setLoginActivities(data.data || []);
@@ -315,7 +347,7 @@ function App() {
           setLoadingLoginActivities(false);
         });
     }
-  }, [isAuthenticated, activeTab]);
+  }, [isAuthenticated, activeTab, refreshTick]);
 
   useEffect(() => {
     // Fetch statistik dashboard saat tab dashboard dibuka
@@ -324,11 +356,11 @@ function App() {
       setLoadingActivities(true);
       const headers = { Authorization: `Bearer ${localStorage.getItem('bpjs_token')}` };
       Promise.all([
-        fetch('http://localhost:5189/api/Bpjs', { headers }).then(r => r.json()).catch(() => null),
-        fetch('http://localhost:5189/api/Pembayaran', { headers }).then(r => r.json()).catch(() => null),
-        fetch('http://localhost:5189/api/Klaim', { headers }).then(r => r.json()).catch(() => null),
-        fetch('http://localhost:5189/api/Faskes', { headers }).then(r => r.json()).catch(() => null),
-        fetch('http://localhost:5189/api/Aduan', { headers }).then(r => r.json()).catch(() => null),
+        fetchDemoOrApi('peserta', '/api/Bpjs', headers).catch(() => null),
+        fetchDemoOrApi('pembayaran', '/api/Pembayaran', headers).catch(() => null),
+        fetchDemoOrApi('klaim', '/api/Klaim', headers).catch(() => null),
+        fetchDemoOrApi('faskes', '/api/Faskes', headers).catch(() => null),
+        fetchDemoOrApi('aduan', '/api/Aduan', headers).catch(() => null),
       ]).then(([pesertaResp, pembayaranResp, klaimResp, faskesResp, aduanResp]) => {
         const totalPeserta = pesertaResp?.success ? (pesertaResp.data || []).length : 0;
         const totalPembayaran = pembayaranResp?.success ? (pembayaranResp.data || []).reduce((sum, p) => sum + (p.jumlah || 0), 0) : 0;
@@ -421,7 +453,7 @@ function App() {
         setLoadingActivities(false);
       });
     }
-  }, [isAuthenticated, activeTab])
+  }, [isAuthenticated, activeTab, refreshTick])
   
   // Helper function untuk format waktu relatif
   const getTimeAgo = (date) => {
@@ -446,8 +478,7 @@ function App() {
       setLoadingKlaim(true);
       setKlaimError("");
       const headers = { Authorization: `Bearer ${localStorage.getItem('bpjs_token')}` };
-      fetch('http://localhost:5189/api/Klaim', { headers })
-        .then(r => r.json())
+      fetchDemoOrApi('klaim', '/api/Klaim', headers)
         .then(resp => {
           if (resp?.success) {
             const data = resp.data || [];
@@ -480,7 +511,7 @@ function App() {
           setLoadingKlaim(false);
         })
     }
-  }, [isAuthenticated, activeTab])
+  }, [isAuthenticated, activeTab, refreshTick])
 
   // Fetch dan proses data untuk laporan/grafik
   useEffect(() => {
@@ -489,9 +520,9 @@ function App() {
       const headers = { Authorization: `Bearer ${localStorage.getItem('bpjs_token')}` };
       
       Promise.all([
-        fetch('http://localhost:5189/api/Pembayaran', { headers }).then(r => r.json()).catch(() => null),
-        fetch('http://localhost:5189/api/Klaim', { headers }).then(r => r.json()).catch(() => null),
-        fetch('http://localhost:5189/api/Bpjs', { headers }).then(r => r.json()).catch(() => null),
+        fetchDemoOrApi('pembayaran', '/api/Pembayaran', headers).catch(() => null),
+        fetchDemoOrApi('klaim', '/api/Klaim', headers).catch(() => null),
+        fetchDemoOrApi('peserta', '/api/Bpjs', headers).catch(() => null),
       ]).then(([pembayaranResp, klaimResp, pesertaResp]) => {
         
         // 1. Proses Pembayaran Bulanan (6 bulan terakhir)
@@ -581,38 +612,49 @@ function App() {
         setLoadingLaporan(false);
       });
     }
-  }, [isAuthenticated, activeTab])
+  }, [isAuthenticated, activeTab, refreshTick])
 
   // Handler untuk approve peserta
   const handleApprovePeserta = async (id) => {
     if (!window.confirm('Yakin setujui peserta ini?')) return;
+    if (isDemoMode()) {
+      mutateDemoPesertaStatus(id, 'AKTIF');
+      AuditLogger.log(AUDIT_ACTIONS.UPDATE_PESERTA, { idBpjs: id, status: 'AKTIF', mode: 'portfolio_demo' });
+      setRefreshTick((t) => t + 1);
+      return;
+    }
     try {
-      await fetch(`http://localhost:5189/api/Bpjs/${id}/approve`, {
+      await fetch(`${getApiBaseUrl()}/api/Bpjs/${id}/approve`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
         },
       });
     } catch {/* ignore error */}
-    // Refresh data peserta
-    setActiveTab(''); setTimeout(() => setActiveTab('peserta'), 0);
+    setRefreshTick((t) => t + 1);
   };
 
   const handlePesertaDetail = (id) => {
     if (!id) return;
-    window.location.href = `/detail-peserta.html?id=${encodeURIComponent(id)}`;
+    window.location.href = appUrl(`detail-peserta.html?id=${encodeURIComponent(id)}`);
   };
   const handleDeactivatePeserta = async (id) => {
     if (!window.confirm('Yakin nonaktifkan peserta ini?')) return;
+    if (isDemoMode()) {
+      mutateDemoPesertaStatus(id, 'NONAKTIF');
+      AuditLogger.log(AUDIT_ACTIONS.UPDATE_PESERTA, { idBpjs: id, status: 'NONAKTIF', mode: 'portfolio_demo' });
+      setRefreshTick((t) => t + 1);
+      return;
+    }
     try {
-      await fetch(`http://localhost:5189/api/Bpjs/${id}/deactivate`, {
+      await fetch(`${getApiBaseUrl()}/api/Bpjs/${id}/deactivate`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
         },
       });
     } catch {/* ignore error */}
-    setActiveTab(''); setTimeout(() => setActiveTab('peserta'), 0);
+    setRefreshTick((t) => t + 1);
   };
 
   // Handler untuk menampilkan detail peserta
@@ -628,8 +670,16 @@ function App() {
 
   // Handler untuk menampilkan detail faskes
   const handleShowDetailFaskes = async (faskes) => {
+    if (isDemoMode()) {
+      const result = getDemoById('faskes', faskes.id);
+      if (result.success) {
+        setSelectedFaskes(result.data);
+        setShowDetailFaskesModal(true);
+      }
+      return;
+    }
     try {
-      const response = await fetch(`http://localhost:5189/api/Faskes/${faskes.id}`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/Faskes/${faskes.id}`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
         },
@@ -732,8 +782,13 @@ function App() {
 
   // Actions Faskes/Aduan
   const handleFaskesStatus = async (id, status) => {
+    if (isDemoMode()) {
+      mutateDemoFaskesStatus(id, status);
+      setRefreshTick((t) => t + 1);
+      return;
+    }
     try {
-      await fetch(`http://localhost:5189/api/Faskes/${id}/status?status=${encodeURIComponent(status)}`, {
+      await fetch(`${getApiBaseUrl()}/api/Faskes/${id}/status?status=${encodeURIComponent(status)}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
@@ -742,13 +797,17 @@ function App() {
     } catch (err) {
       console.error('Gagal mengubah status faskes:', err);
     }
-    // refresh faskes
-    setActiveTab(''); setTimeout(() => setActiveTab('faskes'), 0);
+    setRefreshTick((t) => t + 1);
   };
 
   const handleAduanStatus = async (id, status) => {
+    if (isDemoMode()) {
+      mutateDemoAduanStatus(id, status);
+      setRefreshTick((t) => t + 1);
+      return;
+    }
     try {
-      await fetch(`http://localhost:5189/api/Aduan/${id}/status?status=${encodeURIComponent(status)}`, {
+      await fetch(`${getApiBaseUrl()}/api/Aduan/${id}/status?status=${encodeURIComponent(status)}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('bpjs_token')}`,
@@ -757,34 +816,40 @@ function App() {
     } catch (err) {
       console.error('Gagal mengubah status aduan:', err);
     }
-    // refresh aduan
-    setActiveTab(''); setTimeout(() => setActiveTab('aduan'), 0);
+    setRefreshTick((t) => t + 1);
   };
 
   const handleAduanDetail = (id) => {
     if (!id) return;
-    window.location.href = `/detail-aduan.html?id=${encodeURIComponent(id)}`;
+    window.location.href = appUrl(`detail-aduan.html?id=${encodeURIComponent(id)}`);
   };
 
   const handleKlaimDetail = (id) => {
     if (!id) return;
-    window.location.href = `/detail-klaim.html?id=${encodeURIComponent(id)}`;
+    window.location.href = appUrl(`detail-klaim.html?id=${encodeURIComponent(id)}`);
   };
 
   const handlePembayaranDetail = (id) => {
     if (!id) return;
-    window.location.href = `/detail-pembayaran.html?id=${encodeURIComponent(id)}`;
+    window.location.href = appUrl(`detail-pembayaran.html?id=${encodeURIComponent(id)}`);
   };
 
   const handleFaskesDetail = (id) => {
     if (!id) return;
-    window.location.href = `/detail-faskes.html?id=${encodeURIComponent(id)}`;
+    window.location.href = appUrl(`detail-faskes.html?id=${encodeURIComponent(id)}`);
   };
 
   const handleKlaimApprove = async (id) => {
     if (!window.confirm('Yakin setujui klaim ini?')) return;
+    if (isDemoMode()) {
+      mutateDemoKlaimStatus(id, true);
+      AuditLogger.log(AUDIT_ACTIONS.APPROVE_KLAIM, { idKlaim: id, mode: 'portfolio_demo' });
+      alert('Klaim berhasil disetujui (Mode Demo)');
+      setRefreshTick((t) => t + 1);
+      return;
+    }
     try {
-      const response = await fetch(`http://localhost:5189/api/Klaim/${id}/approve`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/Klaim/${id}/approve`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -794,6 +859,7 @@ function App() {
       });
       const result = await response.json();
       if (result.success) {
+        AuditLogger.log(AUDIT_ACTIONS.APPROVE_KLAIM, { idKlaim: id });
         alert('Klaim berhasil disetujui');
       } else {
         alert(result.message || 'Gagal menyetujui klaim');
@@ -802,14 +868,20 @@ function App() {
       console.error('Gagal menyetujui klaim:', err);
       alert('Gagal menyetujui klaim');
     }
-    // refresh klaim
-    setActiveTab(''); setTimeout(() => setActiveTab('klaim'), 0);
+    setRefreshTick((t) => t + 1);
   };
 
   const handleKlaimReject = async (id) => {
     if (!window.confirm('Yakin tolak klaim ini?')) return;
+    if (isDemoMode()) {
+      mutateDemoKlaimStatus(id, false);
+      AuditLogger.log(AUDIT_ACTIONS.REJECT_KLAIM, { idKlaim: id, mode: 'portfolio_demo' });
+      alert('Klaim berhasil ditolak (Mode Demo)');
+      setRefreshTick((t) => t + 1);
+      return;
+    }
     try {
-      const response = await fetch(`http://localhost:5189/api/Klaim/${id}/deny`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/Klaim/${id}/deny`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -819,6 +891,7 @@ function App() {
       });
       const result = await response.json();
       if (result.success) {
+        AuditLogger.log(AUDIT_ACTIONS.REJECT_KLAIM, { idKlaim: id });
         alert('Klaim berhasil ditolak');
       } else {
         alert(result.message || 'Gagal menolak klaim');
@@ -827,8 +900,7 @@ function App() {
       console.error('Gagal menolak klaim:', err);
       alert('Gagal menolak klaim');
     }
-    // refresh klaim
-    setActiveTab(''); setTimeout(() => setActiveTab('klaim'), 0);
+    setRefreshTick((t) => t + 1);
   };
 
   const handleChangePassword = async (e) => {
@@ -853,8 +925,18 @@ function App() {
       return;
     }
 
+    if (isDemoMode()) {
+      AuditLogger.log(AUDIT_ACTIONS.PASSWORD_CHANGE, {
+        username: user?.username || 'admin_portofolio',
+        mode: 'portfolio_demo',
+      });
+      alert('Simulasi ubah password berhasil (Mode Demo Portofolio)');
+      form.reset();
+      return;
+    }
+
     try {
-      const response = await fetch(`http://localhost:5189/api/User/${user.id}/password`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/User/${user.id}/password`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -867,6 +949,7 @@ function App() {
       });
       const result = await response.json();
       if (result.success) {
+        AuditLogger.log(AUDIT_ACTIONS.PASSWORD_CHANGE, { username: user?.username });
         alert('Password berhasil diubah');
         form.reset();
       } else {
@@ -876,6 +959,13 @@ function App() {
       console.error('Gagal mengubah password:', err);
       alert('Gagal mengubah password');
     }
+  };
+
+  const handleResetDemoData = () => {
+    resetDemoData();
+    setSearchQuery('');
+    setCurrentPage(1);
+    setRefreshTick((t) => t + 1);
   };
 
   if (!isAuthenticated) { // fallback loading
@@ -922,8 +1012,9 @@ function App() {
         </div>
         <div className="header-right">
           <div className="user-info">
+            {demoMode && <span className="demo-header-pill">DEMO PORTOFOLIO</span>}
             <span>Petugas: {user?.username || 'Admin'}</span>
-            <button className="logout-btn" onClick={handleLogout}>Logout</button>
+            <button className="logout-btn" onClick={handleLogout}>{demoMode ? 'Keluar Demo' : 'Logout'}</button>
           </div>
           <button
             className={"mobile-menu-btn" + (isMobileMenuOpen ? " active" : "")}
@@ -984,6 +1075,29 @@ function App() {
 
         {/* Main Content */}
         <main className="main-content">
+          {demoMode && (
+            <div className="portfolio-demo-banner">
+              <div className="portfolio-demo-banner-info">
+                <div className="portfolio-demo-banner-title">
+                  🎯 Mode Demo Portofolio Aktif
+                </div>
+                <div className="portfolio-demo-banner-sub">
+                  Menampilkan data simulasi interaktif tanpa backend .NET/MySQL. Semua fitur filter, approval, grafik & audit log dapat langsung diuji.
+                </div>
+              </div>
+              <div className="portfolio-demo-banner-actions">
+                <button type="button" className="demo-banner-btn primary" onClick={handleResetDemoData}>
+                  🔄 Reset Data Demo
+                </button>
+                <a className="demo-banner-btn" href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
+                  📦 GitHub Repo
+                </a>
+                <button type="button" className="demo-banner-btn danger" onClick={handleLogout}>
+                  🚪 Keluar Demo
+                </button>
+              </div>
+            </div>
+          )}
           {activeTab === 'dashboard' && (
             <div className="dashboard-tab">
               <h1>Dashboard BPJS Kesehatan</h1>
@@ -1017,7 +1131,7 @@ function App() {
                   <div className="stat-content">
                     <h3>Total Pembayaran</h3>
                     <p className="stat-number">
-                      {loadingDashboard ? 'Loading...' : `Rp ${(dashboardStats.totalPembayaran / 1000000000).toFixed(1)}T`}
+                      {loadingDashboard ? 'Loading...' : formatCompactRupiah(dashboardStats.totalPembayaran)}
                     </p>
                     <span className="stat-change positive">+8.7%</span>
                   </div>
@@ -1047,11 +1161,11 @@ function App() {
                     <span className="btn-icon">🔍</span>
                     Cari Peserta
                   </button>
-                  <button className="action-btn">
+                  <button className="action-btn" onClick={() => setActiveTab('klaim')}>
                     <span className="btn-icon">📝</span>
                     Input Klaim
                   </button>
-                  <button className="action-btn">
+                  <button className="action-btn" onClick={() => setActiveTab('laporan')}>
                     <span className="btn-icon">📊</span>
                     Generate Laporan
                   </button>
@@ -1164,9 +1278,9 @@ function App() {
                         color: '#856404'
                       }}>
                         <strong>💡 Tips:</strong><br/>
-                        • Pastikan backend API berjalan di <code>http://localhost:5189</code><br/>
+                        • Pastikan backend API berjalan di <code>{getApiBaseUrl()}</code><br/>
                         • Cek console/terminal backend untuk error<br/>
-                        • Refresh halaman setelah backend aktif
+                        • Atau aktifkan <button type="button" onClick={() => { enableDemoMode(); setDemoMode(true); setRefreshTick((t) => t + 1); }} style={{background: '#059669', color: 'white', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer', fontWeight: '600', marginTop: '6px'}}>Mode Demo Portofolio</button>
                       </div>
                     )}
                   </div>
@@ -1938,7 +2052,7 @@ function App() {
       </div>
       <div className="klaim-stat">
         <h3>Total Pembayaran</h3>
-        <p style={{fontSize: '32px', fontWeight: 'bold'}}>{loadingLaporan ? '...' : `Rp ${(dashboardStats.totalPembayaran / 1000000000).toFixed(1)}B`}</p>
+        <p style={{fontSize: '32px', fontWeight: 'bold'}}>{loadingLaporan ? '...' : formatCompactRupiah(dashboardStats.totalPembayaran)}</p>
       </div>
     </div>
 

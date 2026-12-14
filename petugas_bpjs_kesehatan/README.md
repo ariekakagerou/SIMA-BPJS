@@ -1,109 +1,88 @@
-# BPJS Kesehatan Dashboard
+# Petugas BPJS Kesehatan Dashboard (`petugas_bpjs_kesehatan`)
 
-Aplikasi web dashboard untuk petugas BPJS Kesehatan yang dibangun menggunakan React dan Vite.
+Aplikasi web dashboard untuk petugas/administrator BPJS Kesehatan yang dibangun menggunakan **React 19** dan **Vite 7**, dilengkapi fitur keamanan enterprise dan **Mode Demo Portofolio** tanpa backend.
+
+## 🚀 Akses Cepat Portofolio
+
+- **Live Demo (1-Klik Tanpa Backend):** `https://ariekakagerou.github.io/SIMA-BPJS/?demo=1`
+- **Halaman Login + Tombol Mode Demo:** `https://ariekakagerou.github.io/SIMA-BPJS/login.html`
+- **Deep-Link Modul:** tambahkan `&tab=peserta|klaim|pembayaran|faskes|aduan|laporan|pengaturan|security` pada URL `?demo=1`.
 
 ## 📁 Struktur Folder
 
+```text
+petugas_bpjs_kesehatan/
+├── public/
+│   └── vite.svg
+├── src/
+│   ├── components/
+│   │   ├── PasswordStrength.jsx
+│   │   └── SecurityDashboard.jsx
+│   ├── detail/
+│   │   └── detailPage.js          # Handler bersama halaman detail (API & Mode Demo)
+│   ├── login/
+│   │   ├── login.css
+│   │   ├── login.jsx              # Login + Akses Cepat Portofolio (1-Klik Demo)
+│   │   └── main.jsx
+│   ├── utils/
+│   │   ├── AccountLockout.js
+│   │   ├── AuditLogger.js
+│   │   ├── InputValidator.js
+│   │   ├── RBAC.js
+│   │   ├── RBACComponents.jsx
+│   │   ├── SessionManager.jsx
+│   │   └── demoService.js         # Dataset simulasi & state Mode Demo Portofolio
+│   ├── App.css
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── detail-aduan.html
+├── detail-faskes.html
+├── detail-klaim.html
+├── detail-pembayaran.html
+├── detail-peserta.html
+├── index.html
+├── login.html
+├── redirect.html
+├── .env.example
+├── eslint.config.js
+├── package.json
+├── vite.config.js
+└── README.md
 ```
-bpjs_kesehatan/
-├── public/                     # File statis
-│   └── vite.svg               # Logo Vite
-├── src/                       # Source code aplikasi
-│   ├── assets/               # Asset aplikasi
-│   │   └── react.svg         # Logo React
-│   ├── login/                # Komponen login
-│   │   ├── login.css         # Styling untuk halaman login
-│   │   ├── login.jsx         # Komponen utama login
-│   │   └── main.jsx          # Entry point untuk login
-│   ├── App.css               # Styling global aplikasi
-│   ├── App.jsx               # Komponen utama aplikasi
-│   ├── index.css             # Styling global
-│   └── main.jsx              # Entry point utama aplikasi
-├── index.html                # Halaman utama aplikasi
-├── login.html                # Halaman login
-├── redirect.html             # Halaman redirect
-├── package.json              # Dependencies dan scripts
-├── package-lock.json         # Lock file untuk dependencies
-├── vite.config.js            # Konfigurasi Vite
-├── eslint.config.js          # Konfigurasi ESLint
-└── README.md                 # Dokumentasi proyek
-```
 
-## 🚀 Fitur
+## 🛠️ Teknologi
 
-- **Sistem Login**: Halaman login dengan validasi form
-- **Dashboard Petugas**: Interface untuk petugas BPJS Kesehatan
-- **Responsive Design**: Tampilan yang responsif untuk berbagai ukuran layar
-- **Modern UI/UX**: Desain yang modern dan user-friendly
+- **React 19.1.1** & **React DOM 19.1.1**
+- **Vite 7.1.2** (multi-page build dengan relative `base: './'`)
+- **ESLint 9** (`@eslint/js`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`)
 
-## 🛠️ Teknologi yang Digunakan
+## 📦 Instalasi & Menjalankan di Lokal
 
-- **React 19.1.1** - Library JavaScript untuk membangun UI
-- **Vite 7.1.2** - Build tool yang cepat
-- **ESLint** - Linter untuk kualitas kode
-- **CSS3** - Styling modern
-
-## 📦 Instalasi
-
-1. Clone repository ini
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-## 🏃‍♂️ Menjalankan Aplikasi
-
-### Development Mode
 ```bash
+npm install
 npm run dev
 ```
-Aplikasi akan berjalan di `http://localhost:5173`
 
-### Build untuk Production
+Buka `http://localhost:5173/login.html` lalu klik **⚡ Masuk Mode Demo (1-Klik)**, atau langsung buka `http://localhost:5173/index.html?demo=1`.
+
+### Build Production & Preview
+
 ```bash
 npm run build
-```
-
-### Preview Build
-```bash
 npm run preview
 ```
 
 ### Linting
+
 ```bash
 npm run lint
 ```
 
-## 📄 Halaman Aplikasi
+## 🔧 Konfigurasi Backend (Opsional)
 
-- **`/login.html`** - Halaman login untuk petugas
-- **`/index.html`** - Dashboard utama aplikasi
-- **`/redirect.html`** - Halaman redirect
+Secara default aplikasi mengakses API di `http://localhost:5189` saat login menggunakan akun admin sungguhan. Untuk mengubah alamat API, buat file `.env` dari `.env.example`:
 
-## 🔧 Konfigurasi
-
-### Vite Configuration
-File `vite.config.js` berisi konfigurasi untuk build tool Vite.
-
-### ESLint Configuration
-File `eslint.config.js` berisi aturan linting untuk menjaga kualitas kode.
-
-## 📝 Scripts
-
-- `dev` - Menjalankan development server
-- `build` - Build aplikasi untuk production
-- `preview` - Preview build production
-- `lint` - Menjalankan ESLint
-
-## 🤝 Kontribusi
-
-Untuk berkontribusi pada proyek ini, silakan:
-1. Fork repository
-2. Buat branch fitur baru
-3. Commit perubahan
-4. Push ke branch
-5. Buat Pull Request
-
-## 📞 Support
-
-Jika ada pertanyaan atau masalah, silakan hubungi administrator sistem.
+```env
+VITE_API_BASE_URL=http://localhost:5189
+```

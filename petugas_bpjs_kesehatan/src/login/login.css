@@ -470,9 +470,98 @@
 
 .input-wrapper input:focus,
 .login-btn:focus,
+.demo-access-btn:focus,
 .password-toggle:focus {
     outline: 2px solid #3b82f6;
     outline-offset: 2px;
+}
+
+/* Portfolio Quick Access Box */
+.portfolio-quick-access {
+    margin-top: 1.25rem;
+    padding: 1rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%);
+    border: 1.5px solid #a7f3d0;
+    text-align: left;
+}
+
+.portfolio-quick-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.portfolio-quick-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #065f46;
+}
+
+.portfolio-quick-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: #10b981;
+    color: #ffffff;
+}
+
+.portfolio-quick-desc {
+    font-size: 0.78rem;
+    color: #334155;
+    line-height: 1.45;
+    margin-bottom: 0.75rem;
+}
+
+.demo-access-btn {
+    width: 100%;
+    border: none;
+    padding: 0.82rem 1rem;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+}
+
+.demo-access-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(5, 150, 105, 0.35);
+}
+
+.demo-quick-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+}
+
+.demo-tab-chip {
+    border: 1px solid #bfdbfe;
+    background: #ffffff;
+    color: #1e40af;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.demo-tab-chip:hover {
+    background: #1e40af;
+    color: #ffffff;
+    border-color: #1e40af;
 }
 
 

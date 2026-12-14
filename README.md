@@ -1,160 +1,102 @@
-# SIMA BPJS – Monorepo
+# SIMA BPJS – Sistem Informasi Manajemen Administrasi BPJS
 
-Repositori ini berisi tiga proyek terpisah yang saling berhubungan untuk sistem manajemen BPJS dengan stack sebagai berikut:
-
-1. **`bpjs_pengguna`**  
-   Aplikasi untuk pengguna/peserta BPJS berbasis **Next.js (Node.js, React)**.
-
-2. **`petugas_bpjs_kesehatan`**  
-   Aplikasi untuk petugas/administrator BPJS Kesehatan berbasis **Vite + React (Node.js)**.
-
-3. **`sima_Bpjs_api`**  
-   Layanan **.NET Web API** yang menjadi pusat data dan logika bisnis, terhubung ke **MySQL**.
+[![Live Demo Portofolio](https://img.shields.io/badge/Live_Demo-Akses_Cepat_1--Klik-10b981?style=for-the-badge&logo=githubpages&logoColor=white)](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-SIMA--BPJS-181717?style=for-the-badge&logo=github)](https://github.com/ariekakagerou/SIMA-BPJS)
+[![React 19](https://img.shields.io/badge/React-19.1.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Vite 7](https://img.shields.io/badge/Vite-7.1.2-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 
 ---
 
-## 1. Struktur Proyek
+## 🚀 Akses Cepat Portofolio (Live Demo Tanpa Backend)
+
+Proyek ini dilengkapi **Mode Demo Portofolio (Client-Side Simulation)** di dalam `petugas_bpjs_kesehatan` sehingga HR, rekruter, maupun penguji dapat langsung mencoba seluruh fitur aplikasi melalui GitHub Pages **tanpa perlu menginstal .NET SDK atau MySQL**.
+
+| Akses Cepat | Tautan Langsung | Keterangan |
+| :--- | :--- | :--- |
+| **Dashboard Demo (1-Klik)** | [`https://ariekakagerou.github.io/SIMA-BPJS/?demo=1`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1) | Langsung masuk ke Dashboard Admin Demo tanpa login manual |
+| **Halaman Login + Tombol Demo** | [`https://ariekakagerou.github.io/SIMA-BPJS/login.html`](https://ariekakagerou.github.io/SIMA-BPJS/login.html) | Menampilkan form autentikasi beserta tombol **Masuk Mode Demo (1-Klik)** |
+| **Modul Data Peserta** | [`?demo=1&tab=peserta`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=peserta) | Pencarian, paginasi, Approve/Nonaktifkan, & halaman detail peserta |
+| **Modul Manajemen Klaim** | [`?demo=1&tab=klaim`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=klaim) | Statistik klaim, verifikasi Setujui/Tolak klaim, & detail klaim |
+| **Modul Pembayaran Iuran** | [`?demo=1&tab=pembayaran`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=pembayaran) | Riwayat pembayaran iuran, filter status lunas, & detail transaksi |
+| **Modul Manajemen Faskes** | [`?demo=1&tab=faskes`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=faskes) | Daftar rumah sakit/klinik/puskesmas & toggle status aktif |
+| **Modul Layanan Aduan** | [`?demo=1&tab=aduan`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=aduan) | Pelacakan status aduan (`BARU` → `DIPROSES` → `SELESAI`) |
+| **Laporan & Grafik Analitik** | [`?demo=1&tab=laporan`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=laporan) | Grafik bar pembayaran, pie status klaim, tren peserta, & top faskes |
+| **Security Monitor & Audit Trail** | [`?demo=1&tab=security`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=security) | Audit log real-time, alert keamanan, RBAC, & ekspor CSV |
+
+> **Aktivasi Pertama Kali di GitHub Pages:**
+> Setelah `git push` ke branch `main`, buka **Settings → Pages** di repositori GitHub Anda (`https://github.com/ariekakagerou/SIMA-BPJS/settings/pages`), lalu ubah **Build and deployment → Source** menjadi **GitHub Actions**. Workflow [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) akan otomatis mem-build `petugas_bpjs_kesehatan` dan mempublikasikannya.
+
+---
+
+## 📋 Snippet Siap Tempel untuk Web Portofolio / CV
+
+Gunakan data berikut jika ingin menautkan proyek ini ke website portofolio pribadi, LinkedIn, atau CV:
+
+```json
+{
+  "title": "SIMA-BPJS — Dashboard Petugas BPJS Kesehatan",
+  "subtitle": "Enterprise Healthcare Administration & Security Monitoring Dashboard",
+  "techStack": ["React 19", "Vite 7", "JavaScript (ES2020+)", "CSS3", "RBAC & Audit Trail"],
+  "highlights": [
+    "Dashboard multi-modul: Peserta, Klaim, Pembayaran Iuran, Faskes, Aduan, dan Laporan Analitik SVG",
+    "Fitur keamanan enterprise: Role-Based Access Control (RBAC), Account Lockout, Session Timeout Warning, dan Audit Trail CSV Export",
+    "Mode Demo Portofolio client-side (?demo=1) dengan persistensi localStorage dan auto-deploy GitHub Pages"
+  ],
+  "githubUrl": "https://github.com/ariekakagerou/SIMA-BPJS",
+  "liveDemoUrl": "https://ariekakagerou.github.io/SIMA-BPJS/?demo=1"
+}
+```
+
+---
+
+## 1. Struktur Repositori
 
 ```text
 SIMA-BPJS/
-├─ bpjs_pengguna/           # Aplikasi untuk pengguna/peserta BPJS
-├─ petugas_bpjs_kesehatan/  # Aplikasi untuk petugas BPJS Kesehatan
-└─ sima_Bpjs_api/           # Backend / REST API utama
+├─ .github/workflows/deploy-pages.yml  # Auto-build & deploy ke GitHub Pages
+├─ petugas_bpjs_kesehatan/             # Aplikasi Dashboard Petugas (Vite + React) [Aktif]
+├─ bpjs_pengguna/                      # Pointer gitlink aplikasi pengguna (Next.js)
+├─ sima_Bpjs_api/                      # Pointer gitlink backend REST API (.NET + MySQL)
+└─ README.md                           # Dokumentasi utama & showcase portofolio
 ```
 
-Masing‑masing folder merupakan proyek terpisah dengan dependensi dan konfigurasi sendiri (misalnya `package.json`, `requirements.txt`, atau file konfigurasi lain sesuai teknologi yang digunakan).
+> **Catatan Repositori:** Di dalam indeks Git `SIMA-BPJS` saat ini, source code yang ter-commit penuh adalah `petugas_bpjs_kesehatan/`, sedangkan `bpjs_pengguna/` dan `sima_Bpjs_api/` tercatat sebagai gitlink submodule.
 
 ---
 
-## 2. Prasyarat Umum
+## 2. Menjalankan Aplikasi di Lokal (`petugas_bpjs_kesehatan`)
 
-Sebelum menjalankan proyek, pastikan tools berikut sudah terpasang di sistem Anda:
+### Prasyarat
+- **Node.js** (disarankan LTS v20+) & **npm**
 
-- **Git** untuk mengelola versi kode.
-- **Node.js + npm** (disarankan versi terbaru LTS)  
-  Digunakan untuk:
-  - `bpjs_pengguna` (Next.js)
-  - `petugas_bpjs_kesehatan` (Vite + React)
-- **.NET SDK** (minimal .NET 6 / 7, sesuaikan dengan versi pada file `sima_Bpjs_api.csproj`).
-- **MySQL** 8.0+ (atau kompatibel) untuk database utama `sima_Bpjs_api`.
+### Langkah Cepat
+```bash
+cd petugas_bpjs_kesehatan
+npm install
+npm run dev
+```
 
-Pastikan juga membaca file konfigurasi di setiap folder (misalnya `appsettings.json`, `.env`, atau dokumentasi di folder `dokumentasi/`) untuk menyiapkan environment dengan benar.
+Setelah berjalan:
+- Buka `http://localhost:5173/login.html` lalu klik **⚡ Masuk Mode Demo (1-Klik)** untuk langsung menguji tanpa backend.
+- Atau buka langsung `http://localhost:5173/index.html?demo=1`.
 
----
-
-## 3. Setup Singkat per Proyek
-
-> **Catatan:** Langkah berikut adalah pola umum. Sesuaikan dengan teknologi yang benar‑benar digunakan pada masing‑masing folder.
-
-### 3.1. `sima_Bpjs_api` (Backend/API – .NET Web API + MySQL)
-
-1. **Masuk ke folder proyek**
-   ```bash
-   cd sima_Bpjs_api
-   ```
-
-2. **Restore dependensi .NET**
-   ```bash
-   dotnet restore
-   ```
-
-3. **Konfigurasi koneksi database**
-   - Buka `appsettings.json` dan/atau `appsettings.Development.json`.
-   - Sesuaikan **connection string** MySQL dengan environment lokal Anda.
-
-4. **Siapkan database**
-   - Import/eksekusi skrip SQL yang tersedia di folder `database/` (misalnya `sima_bpjs.sql`, `fix_database_schema.sql`, dll.) ke instance MySQL Anda.
-
-5. **Jalankan server API**
-   ```bash
-   dotnet run
-   ```
-
-   Secara default, API akan berjalan pada port yang didefinisikan di `launchSettings.json` (cek file tersebut untuk detail URL lokal).
-
-### 3.2. `bpjs_pengguna` (Aplikasi Pengguna – Next.js)
-
-1. **Masuk ke folder proyek**
-   ```bash
-   cd bpjs_pengguna
-   ```
-
-2. **Install dependensi front-end (Next.js)**
-   ```bash
-   npm install
-   ```
-
-3. **Konfigurasi environment front-end**
-   - Cek apakah ada konfigurasi environment (misalnya file `.env.local` atau pengaturan base URL di kode).
-   - Atur base URL API agar mengarah ke instance `sima_Bpjs_api` yang berjalan (contoh: `http://localhost:5000` atau sesuai konfigurasi sebenarnya).
-
-4. **Jalankan aplikasi Next.js**
-   ```bash
-   npm run dev
-   ```
-
-   Secara default akan berjalan di `http://localhost:3000` (sesuaikan jika diubah di konfigurasi `next.config.mjs`).
-
-### 3.3. `petugas_bpjs_kesehatan` (Aplikasi Petugas – Vite + React)
-
-1. **Masuk ke folder proyek**
-   ```bash
-   cd petugas_bpjs_kesehatan
-   ```
-
-2. **Install dependensi (Vite + React)**
-   ```bash
-   npm install
-   ```
-
-3. **Konfigurasi environment**
-   - Atur base URL/API endpoint ke `sima_Bpjs_api` (misalnya melalui variabel environment Vite seperti `VITE_API_BASE_URL` atau konfigurasi lain yang digunakan di proyek).
-   - Sesuaikan konfigurasi otentikasi/otorisasi jika ada (lihat dokumentasi di file `README.md` dan file *.md lain di folder ini).
-
-4. **Jalankan aplikasi Vite**
-   ```bash
-   npm run dev
-   ```
-
-   Secara default akan berjalan di `http://localhost:5173` (atau sesuai konfigurasi di `vite.config.js`).
+### Menghubungkan ke Backend Asli (`sima_Bpjs_api`)
+Jika Anda menjalankan API `.NET` + `MySQL` di lokal:
+1. Salin `petugas_bpjs_kesehatan/.env.example` menjadi `.env`.
+2. Atur `VITE_API_BASE_URL` (default: `http://localhost:5189`).
+3. Login dengan akun ber-role `ADMIN` di `/login.html`.
 
 ---
 
-## 4. Alur Sistem Secara Umum
+## 3. Fitur Utama Aplikasi Petugas
 
-- **Pengguna (bpjs_pengguna)**
-  - Mengakses fitur seperti pendaftaran, pengecekan status, dan informasi kepesertaan.
-  - Berkomunikasi dengan **`sima_Bpjs_api`** melalui endpoint HTTP/REST.
-
-- **Petugas (petugas_bpjs_kesehatan)**
-  - Mengelola data peserta, verifikasi, dan proses administratif lain.
-  - Juga berkomunikasi dengan **`sima_Bpjs_api`** sebagai sumber data utama.
-
-- **Backend/API (sima_Bpjs_api)**
-  - Menyimpan data utama (database).
-  - Mengimplementasikan aturan bisnis dan otorisasi akses data.
-
----
-
-## 5. Konfigurasi Environment & Keamanan
-
-- **Jangan commit file `.env` atau kredensial sensitif** ke repository.
-- Gunakan file contoh (`.env.example` atau sejenisnya) untuk membagikan struktur konfigurasi.
-- Pastikan kredensial database, token, dan API key disimpan dengan aman.
-- Untuk environment produksi, gunakan konfigurasi terpisah dari environment pengembangan.
-
----
-
-## 6. Pengembangan & Kontribusi
-
-1. Buat branch baru dari `main` atau `master` untuk setiap fitur/bugfix.
-2. Lakukan perubahan di dalam folder proyek yang relevan (`bpjs_pengguna`, `petugas_bpjs_kesehatan`, atau `sima_Bpjs_api`).
-3. Jalankan test/unit test (jika tersedia) sebelum melakukan commit.
-4. Buat pull request dengan deskripsi yang jelas mengenai perubahan yang dilakukan.
-
----
-
-## 7. Catatan Tambahan
-
-- Jika stack teknologi untuk masing‑masing proyek sudah pasti (misal: React + Laravel + MySQL), sebaiknya tambahkan dokumentasi yang lebih spesifik di masing‑masing folder.
-- README ini dapat dijadikan overview utama di root, sementara detail teknis per proyek ditulis di `README.md` masing‑masing folder.
+- **Autentikasi & Keamanan Enterprise**:
+  - Proteksi **Account Lockout** setelah percobaan login gagal berulang (`AccountLockout.js`).
+  - **Session Manager** dengan deteksi idle 30 menit dan modal peringatan 5 menit sebelum auto-logout (`SessionManager.jsx`).
+  - **RBAC** untuk kontrol hak akses berbasis peran (`RBAC.js`, `RBACComponents.jsx`).
+  - **Security Monitoring Dashboard** dengan statistik log 24 jam/7 hari, peringatan keamanan, serta ekspor **Audit Trail CSV** (`SecurityDashboard.jsx`, `AuditLogger.js`).
+- **Operasional Layanan BPJS**:
+  - Manajemen Data Peserta (pencarian, paginasi, Approve/Deactivate, modal detail & halaman `detail-peserta.html`).
+  - Manajemen Klaim (persetujuan/penolakan klaim, statistik status, & `detail-klaim.html`).
+  - Manajemen Pembayaran Iuran, Faskes, dan Layanan Aduan peserta lengkap dengan halaman detail masing-masing.
+  - Halaman **Laporan** dengan grafik bar pembayaran bulanan, diagram donat status klaim, grafik tren peserta baru, dan Top 5 Faskes.

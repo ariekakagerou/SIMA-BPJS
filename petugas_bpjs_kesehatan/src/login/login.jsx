@@ -1,8 +1,16 @@
 
-import { useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import './login.css';
 import AccountLockout from '../utils/AccountLockout';
 import AuditLogger, { AUDIT_ACTIONS } from '../utils/AuditLogger';
+import {
+    GITHUB_REPO_URL,
+    appUrl,
+    enableDemoMode,
+    getApiBaseUrl,
+    getRequestedTab,
+    hasDemoQueryParam,
+} from '../utils/demoService';
 
 function Login() {
     const [formData, setFormData] = useState({
@@ -14,6 +22,30 @@ function Login() {
     const [errorMsg, setErrorMsg] = useState('');
     const [warningType, setWarningType] = useState(''); // 'error', 'warning', 'success'
     const [loginAttempts, setLoginAttempts] = useState(0); // Track percobaan login gagal
+    const [showDemoFallback, setShowDemoFallback] = useState(false);
+
+    const handleDemoLogin = useCallback((targetTab = null) => {
+        const demoUser = enableDemoMode();
+        AuditLogger.log(AUDIT_ACTIONS.LOGIN_SUCCESS, {
+            username: demoUser.username,
+            role: demoUser.role,
+            mode: 'portfolio_demo',
+        });
+
+        setWarningType('success');
+        setErrorMsg('✓ Mode Demo Portofolio aktif! Membuka dashboard...');
+
+        const query = targetTab ? `?demo=1&tab=${encodeURIComponent(targetTab)}` : '?demo=1';
+        setTimeout(() => {
+            window.location.href = appUrl(`index.html${query}`);
+        }, 250);
+    }, []);
+
+    useEffect(() => {
+        if (hasDemoQueryParam()) {
+            handleDemoLogin(getRequestedTab());
+        }
+    }, [handleDemoLogin]);
 
     const handleChange = (e) => {
         setFormData({
@@ -42,7 +74,7 @@ function Login() {
         setWarningType('');
 
         try {
-            const res = await fetch('http://localhost:5189/api/Auth/login', {
+            const res = await fetch(`${getApiBaseUrl()}/api/Auth/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -134,13 +166,14 @@ function Login() {
             
             // Redirect ke dashboard setelah delay kecil
             setTimeout(() => {
-                window.location.href = '/index.html';
+                window.location.href = appUrl('index.html');
             }, 800);
             
         } catch (error) {
             setIsLoading(false);
             setWarningType('error');
-            setErrorMsg('❌ Gagal menghubungkan ke server.\n\nPastikan server API sedang berjalan di http://localhost:5189');
+            setShowDemoFallback(true);
+            setErrorMsg(`❌ Gagal menghubungkan ke server API (${getApiBaseUrl()}).\n\nUntuk melihat portofolio tanpa menjalankan backend lokal, gunakan Mode Demo 1-Klik di bawah.`);
             console.error('Login error:', error);
         }
     };
@@ -188,6 +221,17 @@ function Login() {
                             animation: 'slideDown 0.3s ease-out'
                         }}>
                             {errorMsg}
+                            {showDemoFallback && (
+                                <div style={{ marginTop: '10px' }}>
+                                    <button
+                                        type="button"
+                                        className="demo-access-btn"
+                                        onClick={() => handleDemoLogin()}
+                                    >
+                                        🚀 Buka Dashboard Mode Demo (Tanpa Backend)
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
                     <div className="form-group">
@@ -276,6 +320,37 @@ function Login() {
                     </button>
                 </form>
 
+                <div className="portfolio-quick-access">
+                    <div className="portfolio-quick-header">
+                        <span className="portfolio-quick-title">🚀 Akses Cepat Portofolio</span>
+                        <span className="portfolio-quick-badge">LIVE DEMO</span>
+                    </div>
+                    <p className="portfolio-quick-desc">
+                        Lihat seluruh fitur dashboard petugas BPJS dengan data simulasi interaktif tanpa perlu setup backend .NET/MySQL.
+                    </p>
+                    <button
+                        type="button"
+                        className="demo-access-btn"
+                        onClick={() => handleDemoLogin()}
+                    >
+                        ⚡ Masuk Mode Demo (1-Klik)
+                    </button>
+                    <div className="demo-quick-tabs">
+                        <button type="button" className="demo-tab-chip" onClick={() => handleDemoLogin('peserta')}>
+                            👥 Peserta
+                        </button>
+                        <button type="button" className="demo-tab-chip" onClick={() => handleDemoLogin('klaim')}>
+                            📋 Klaim
+                        </button>
+                        <button type="button" className="demo-tab-chip" onClick={() => handleDemoLogin('laporan')}>
+                            📈 Laporan
+                        </button>
+                        <button type="button" className="demo-tab-chip" onClick={() => handleDemoLogin('security')}>
+                            🔐 Security
+                        </button>
+                    </div>
+                </div>
+
                 <div className="login-footer">
                     <div style={{
                         background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
@@ -301,7 +376,7 @@ function Login() {
                         </div>
                     </div>
                     <p style={{fontSize: '13px', color: '#64748b'}}>
-                        Butuh bantuan? <a href="#" style={{color: '#3b82f6', fontWeight: '600'}}>Hubungi Administrator</a>
+                        Butuh bantuan? <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" style={{color: '#3b82f6', fontWeight: '600'}}>Dokumentasi & GitHub Repo</a>
                     </p>
                 </div>
             </div>

@@ -137,7 +137,7 @@
       .alert-info { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     </style>
   </head>
-  <body>
+  <body data-resource="aduan">
     <div class="page-wrapper">
       <div class="card">
         <div id="alert-container"></div>
@@ -184,89 +184,6 @@
       </div>
     </div>
 
-    <script>
-      (function () {
-        const params = new URLSearchParams(window.location.search);
-        const id = params.get('id');
-
-        const alertContainer = document.getElementById('alert-container');
-        const titleText = document.getElementById('title-text');
-        const subtitleText = document.getElementById('subtitle-text');
-        const statusBadge = document.getElementById('status-badge');
-        const statusText = document.getElementById('status-text');
-
-        const fieldId = document.getElementById('field-id');
-        const fieldNama = document.getElementById('field-nama');
-        const fieldNoKartu = document.getElementById('field-noKartu');
-        const fieldKategori = document.getElementById('field-kategori');
-        const fieldTanggal = document.getElementById('field-tanggal');
-        const fieldDeskripsi = document.getElementById('field-deskripsi');
-
-        const btnBack = document.getElementById('btn-back');
-        btnBack.addEventListener('click', function () {
-          window.location.href = '/';
-        });
-
-        function showAlert(message, type) {
-          alertContainer.innerHTML = '<div class="alert ' + (type === 'error' ? 'alert-error' : 'alert-info') + '">' + message + '</div>';
-        }
-
-        if (!id) {
-          titleText.textContent = 'ID Aduan tidak ditemukan';
-          subtitleText.textContent = 'Pastikan Anda membuka halaman ini dari tombol Detail pada daftar aduan.';
-          showAlert('Parameter id pada URL tidak ditemukan.', 'error');
-          return;
-        }
-
-        const token = localStorage.getItem('bpjs_token');
-        if (!token) {
-          showAlert('Token login tidak ditemukan. Silakan login kembali.', 'error');
-          subtitleText.textContent = 'Sesi login tidak valid.';
-          return;
-        }
-
-        showAlert('Memuat detail aduan...', 'info');
-
-        fetch('http://localhost:5189/api/Aduan/' + encodeURIComponent(id), {
-          headers: {
-            'Authorization': 'Bearer ' + token
-          }
-        })
-          .then(function (res) { return res.json(); })
-          .then(function (data) {
-            alertContainer.innerHTML = '';
-            if (!data || data.success === false) {
-              showAlert(data && data.message ? data.message : 'Gagal mengambil detail aduan dari server.', 'error');
-              subtitleText.textContent = 'Gagal memuat data.';
-              return;
-            }
-
-            var a = data.data || data;
-
-            titleText.textContent = 'Detail Aduan #' + (a.idAduan || a.id || id);
-            subtitleText.textContent = a.namaPengadu ? ('Pengadu: ' + a.namaPengadu) : 'Detail lengkap aduan peserta BPJS Kesehatan.';
-
-            fieldId.textContent = a.idAduan || a.id || '-';
-            fieldNama.textContent = a.namaPengadu || '-';
-            fieldNoKartu.textContent = a.noKartu || '-';
-            fieldKategori.textContent = a.kategori || '-';
-            fieldTanggal.textContent = a.createdAt ? new Date(a.createdAt).toISOString().split('T')[0] : '-';
-            fieldDeskripsi.textContent = a.deskripsi || a.isiAduan || 'Tidak ada deskripsi.';
-
-            var status = (a.status || '-').toUpperCase();
-            var badgeClass = 'badge-status ';
-            if (status === 'BARU') badgeClass += 'badge-baru';
-            else if (status === 'DIPROSES') badgeClass += 'badge-diproses';
-            else badgeClass += 'badge-selesai';
-
-            statusBadge.innerHTML = '<span class="' + badgeClass + '">' + status + '</span>';
-            statusText.innerHTML = 'Status: <span>' + status + '</span>';
-          })
-          .catch(function () {
-            showAlert('Terjadi kesalahan jaringan saat mengambil detail aduan.', 'error');
-            subtitleText.textContent = 'Gagal memuat data.';
-          });
-      })();
-    </script>
+    <script type="module" src="/src/detail/detailPage.js"></script>
   </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="./vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BPJS Kesehatan - Redirecting...</title>
     <style>
@@ -46,8 +46,10 @@
       <p>Mengarahkan ke halaman login...</p>
     </div>
     <script>
-      // Redirect to login page
-      window.location.href = '/login.html';
+      const search = window.location.search || '';
+      const params = new URLSearchParams(search);
+      const isDemo = params.get('demo') === '1' || params.get('demo') === 'true' || params.get('portfolio') === '1';
+      window.location.href = (isDemo ? './index.html' : './login.html') + search;
     </script>
   </body>
 </html>
