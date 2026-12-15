@@ -24,7 +24,7 @@ Proyek ini dilengkapi **Mode Demo Portofolio (Client-Side Simulation)** di dalam
 | **Security Monitor & Audit Trail** | [`?demo=1&tab=security`](https://ariekakagerou.github.io/SIMA-BPJS/?demo=1&tab=security) | Audit log real-time, alert keamanan, RBAC, & ekspor CSV |
 
 > **Aktivasi Pertama Kali di GitHub Pages:**
-> Setelah `git push` ke branch `main`, buka **Settings → Pages** di repositori GitHub Anda (`https://github.com/ariekakagerou/SIMA-BPJS/settings/pages`), lalu ubah **Build and deployment → Source** menjadi **GitHub Actions**. Workflow [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) akan otomatis mem-build `petugas_bpjs_kesehatan` dan mempublikasikannya.
+> Buka **Settings → Pages** di repositori GitHub Anda (`https://github.com/ariekakagerou/SIMA-BPJS/settings/pages`), lalu ubah **Build and deployment → Source** menjadi **GitHub Actions**. Setelah itu buka tab **Actions → Deploy Petugas BPJS Portfolio to GitHub Pages → Run workflow** (atau lakukan `git push` ke `main`) agar workflow [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) mem-build `petugas_bpjs_kesehatan` dan mempublikasikannya.
 
 ---
 

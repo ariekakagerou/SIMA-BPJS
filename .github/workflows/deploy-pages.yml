@@ -18,17 +18,21 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages_ready: ${{ steps.check_pages.outputs.ready }}
     defaults:
       run:
         working-directory: petugas_bpjs_kesehatan
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: petugas_bpjs_kesehatan/package-lock.json
 
@@ -38,11 +42,75 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Check GitHub Pages configuration
+        id: check_pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node --input-type=commonjs <<'EOF'
+            const fs = require("node:fs");
+
+            async function main() {
+              const repo = process.env.REPO;
+              const token = process.env.GH_TOKEN;
+              const eventName = process.env.EVENT_NAME;
+
+              const headers = {
+                Accept: "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "github-actions-pages-check"
+              };
+              if (token) {
+                headers.Authorization = `Bearer ${token}`;
+              }
+
+              const res = await fetch(`https://api.github.com/repos/${repo}/pages`, { headers });
+
+              let msg = "";
+              if (res.status === 200) {
+                const data = await res.json();
+                if (data.build_type === "workflow") {
+                  fs.appendFileSync(process.env.GITHUB_OUTPUT, "ready=true\n");
+                  return;
+                }
+                msg = `GitHub Pages is enabled with source "${data.build_type || "unknown"}", not "workflow" (GitHub Actions). Open https://github.com/${repo}/settings/pages and set Source to "GitHub Actions".`;
+              } else if (res.status === 404) {
+                msg = `GitHub Pages is not enabled for ${repo} yet. Open https://github.com/${repo}/settings/pages, set Build and deployment -> Source to "GitHub Actions", then run this workflow.`;
+              } else {
+                const errText = (await res.text()).replace(/[\r\n]+/g, " ").trim();
+                msg = `Unexpected HTTP ${res.status} while checking GitHub Pages for ${repo}: ${errText}`;
+              }
+
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, "ready=false\n");
+              fs.appendFileSync(
+                process.env.GITHUB_STEP_SUMMARY,
+                `### GitHub Pages Deployment Pending Setup\n\nBuild succeeded (\`petugas_bpjs_kesehatan/dist\`), but deployment was skipped:\n\n- ${msg}\n`
+              );
+
+              if (eventName === "workflow_dispatch" || (res.status !== 200 && res.status !== 404)) {
+                console.error(`::error::${msg}`);
+                process.exit(1);
+              }
+
+              console.log(`::warning::${msg}`);
+            }
+
+            main().catch((err) => {
+              const errMsg = String(err && err.message ? err.message : err).replace(/[\r\n]+/g, " ");
+              console.error(`::error::${errMsg}`);
+              process.exit(1);
+            });
+          EOF
+
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        if: steps.check_pages.outputs.ready == 'true'
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        if: steps.check_pages.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: petugas_bpjs_kesehatan/dist
 
@@ -52,7 +120,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    if: needs.build.outputs.pages_ready == 'true'
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
