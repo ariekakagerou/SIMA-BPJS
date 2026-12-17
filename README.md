@@ -7,6 +7,22 @@
 
 ---
 
+## Tentang Proyek
+
+**SIMA-BPJS** adalah aplikasi portofolio dashboard administrasi untuk petugas dan administrator layanan BPJS Kesehatan. Aplikasi ini memusatkan alur operasional sehari-hari—pengelolaan peserta, klaim, pembayaran iuran, fasilitas kesehatan, aduan peserta, serta laporan analitik—dalam satu antarmuka berbasis web.
+
+Proyek ini membangun pengalaman pengguna yang modern dengan **React 19** dan **Vite 7**, lalu menerapkan lapisan keamanan berupa autentikasi berbasis peran (RBAC), penguncian akun, pengawasan sesi, pencatatan audit, dan validasi input. Untuk memudahkan evaluasi tanpa backend, tersedia **Mode Demo Portofolio** dengan data simulasi dan penyimpanan lokal yang dapat dijalankan langsung melalui GitHub Pages.
+
+| Area | Cakupan |
+| :--- | :--- |
+| **Pengguna** | Petugas administrasi dan administrator BPJS Kesehatan |
+| **Operasional** | Peserta, klaim, pembayaran iuran, faskes, dan aduan |
+| **Analitik** | Ringkasan dashboard, grafik pembayaran, status klaim, tren peserta, dan performa faskes |
+| **Keamanan** | RBAC, Account Lockout, session timeout, Audit Logger, dan Security Dashboard |
+| **Deploy** | GitHub Pages untuk demo client-side dan Vite untuk pengembangan lokal |
+
+---
+
 ## 🚀 Akses Cepat Portofolio (Live Demo Tanpa Backend)
 
 Proyek ini dilengkapi **Mode Demo Portofolio (Client-Side Simulation)** di dalam `petugas_bpjs_kesehatan` sehingga HR, rekruter, maupun penguji dapat langsung mencoba seluruh fitur aplikasi melalui GitHub Pages **tanpa perlu menginstal .NET SDK atau MySQL**.
